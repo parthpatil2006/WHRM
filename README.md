@@ -53,6 +53,47 @@ docker compose up -d postgres mailpit
 npm --prefix frontend run dev
 ```
 
+## Docker Compose Deployment Modes
+
+### Local PostgreSQL mode
+
+This is the default Compose behavior. It starts local PostgreSQL, Mailpit, the API, and the web frontend:
+
+```bash
+docker compose up -d --build
+```
+
+To run only local infrastructure and the API locally:
+
+```bash
+docker compose up -d postgres mailpit
+./backend/gradlew -p backend bootRun --args='--spring.profiles.active=seed'
+```
+
+### Neon PostgreSQL mode
+
+Set Neon credentials in the existing `.env` file or provide them in the shell. Do not commit them.
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.neon.yml up -d --build
+```
+
+The Neon override leaves Mailpit, the API, and the web frontend enabled, while disabling and not requiring the local `postgres` service.
+
+Required environment variables:
+
+1. `SPRING_DATASOURCE_URL`: pooled Neon JDBC URL, including `?sslmode=require`.
+2. `SPRING_DATASOURCE_USERNAME`: Neon database role.
+3. `SPRING_DATASOURCE_PASSWORD`: the password for that role.
+
+Example URL format (replace placeholders; never commit the real password):
+
+```text
+SPRING_DATASOURCE_URL=jdbc:postgresql://<pooled-host>/neondb?sslmode=require
+SPRING_DATASOURCE_USERNAME=<neon-role>
+SPRING_DATASOURCE_PASSWORD=<neon-password>
+```
+
 ## Verification & Load Testing
 
 ```bash

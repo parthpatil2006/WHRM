@@ -1,0 +1,7 @@
+services:
+  postgres:
+    profiles:
+      - neon-disabled
+
+  api:
+    depends_on: !reset []
