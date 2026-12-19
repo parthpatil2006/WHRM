@@ -1,0 +1,10 @@
+# WHRM Security Checklist & OWASP ASVS Verification
+
+- [x] **Parameterised DB queries everywhere**: All persistence uses Spring Data JPA (`JpaRepository`, `@Query` with named parameters) and `JdbcTemplate` with bound `?` parameters (`WhrmIdGenerator` sequence query only). Zero string-concatenated SQL.
+- [x] **Secrets from environment variables**: `POSTGRES_PASSWORD`, `JWT_SECRET`, `FIELD_ENCRYPTION_KEY`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `CORS_ALLOWED_ORIGINS` are injected from `.env` / environment variables; dev fallbacks emit startup warnings and are never intended for production.
+- [x] **No sensitive fields in logs**: Passwords, JWTs, refresh tokens, and decrypted PII are never logged. `OutboxService` logs only channel and subject.
+- [x] **AES-256-GCM field encryption**: Active via `EncryptionService` + `EncryptedStringConverter` on `patient_profiles.address`, `emergency_contact_name`, `emergency_contact_phone`, `insurer_name`, and `insurer_policy_number`. Verified by `WhrmEndToEndIntegrationTest` reading raw database column values.
+- [x] **JWT signing key strength**: HS256 requires a 256-bit+ secret (`JWT_SECRET`, minimum 32 characters). Access tokens expire in 15 minutes (`JWT_ACCESS_TOKEN_EXPIRY_SECONDS=900`); refresh tokens rotate on every use with reuse detection and family revocation.
+- [x] **HTTP security headers**: `SecurityHeadersFilter` (`Ordered.HIGHEST_PRECEDENCE`) sets `Content-Security-Policy`, `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, and `Referrer-Policy`.
+- [x] **Payload size & CORS**: `RequestSizeLimitFilter` enforces 10 MB max body size (`413`), Spring multipart limits uploads to `10MB`, and `SecurityConfig` restricts CORS strictly to `CORS_ALLOWED_ORIGINS`.
+- [x] **Append-only audit trail**: `audit_log` has no `updated_at` column, `AuditLog` is `@Immutable`, `AuditLogRepository` exposes only `save` and read queries, and Flyway `V3__audit_log_revoke_dml.sql` revokes `UPDATE` and `DELETE` from `whrm_app_user`.
